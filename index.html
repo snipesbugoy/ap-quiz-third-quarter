@@ -460,8 +460,8 @@ function startQuiz(setIdx) {
   const set = SETS[setIdx];
   cur = {
     setIdx,
-    // keep AP.txt question order; shuffle only the choices per question
-    order: set.questions.map((_, k) => k),
+    // shuffle the question order on every attempt (choices are shuffled too)
+    order: shuffle(set.questions.map((_, k) => k)),
     answers: [],
     i: 0,
     locked: false
