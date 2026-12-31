@@ -1,0 +1,588 @@
+<!DOCTYPE html>
+<html lang="fil">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Araling Panlipunan Quiz</title>
+<style>
+  :root {
+    --paper: #F7F4EC;
+    --card: #FFFFFF;
+    --ink: #1F2328;
+    --muted: #6B6455;
+    --line: #E5DFD2;
+    --accent: #4A5FC1;
+    --accent-soft: #EDF0FB;
+    --good: #1E7E34;
+    --good-soft: #E6F4EA;
+    --bad: #C5221F;
+    --bad-soft: #FCE8E6;
+    --gold: #B8860B;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; }
+  body {
+    background: var(--paper);
+    color: var(--ink);
+    font-family: "Segoe UI", -apple-system, BlinkMacSystemFont, Roboto, Arial, sans-serif;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+  }
+  .wrap { width: 100%; max-width: 720px; padding: 24px 16px 48px; }
+
+  header.site { text-align: center; padding: 8px 0 4px; }
+  .site-title {
+    font-family: Georgia, "Times New Roman", serif;
+    font-size: clamp(26px, 5vw, 34px);
+    font-weight: 700;
+    margin: 0 0 6px;
+    letter-spacing: .2px;
+  }
+  .site-sub { color: var(--muted); font-size: 15px; margin: 0; }
+  .site-rule {
+    width: 64px; height: 3px; border-radius: 2px;
+    background: var(--gold); margin: 14px auto 0;
+  }
+
+  .card {
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: 16px;
+    box-shadow: 0 1px 3px rgba(60, 64, 67, .08), 0 4px 14px rgba(60, 64, 67, .05);
+    padding: 22px;
+  }
+
+  /* ---------- home ---------- */
+  #home .intro { text-align: center; color: var(--muted); font-size: 14.5px; margin: 18px 2px 20px; }
+  .set-list { display: flex; flex-direction: column; gap: 12px; }
+  .set-btn {
+    display: flex; align-items: center; gap: 14px;
+    width: 100%; text-align: left;
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    padding: 16px 18px;
+    cursor: pointer;
+    font: inherit; color: inherit;
+    transition: box-shadow .15s ease, transform .15s ease, border-color .15s ease;
+  }
+  .set-btn:hover, .set-btn:focus-visible {
+    border-color: #CFC7B4;
+    box-shadow: 0 2px 8px rgba(60,64,67,.12);
+    transform: translateY(-1px);
+    outline: none;
+  }
+  .set-num {
+    flex: none;
+    width: 44px; height: 44px;
+    border-radius: 50%;
+    background: var(--accent-soft);
+    color: var(--accent);
+    font-family: Georgia, serif;
+    font-weight: 700; font-size: 20px;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .set-body { flex: 1; min-width: 0; }
+  .set-name {
+    font-family: Georgia, "Times New Roman", serif;
+    font-size: 17.5px; font-weight: 700; margin: 0 0 3px;
+  }
+  .set-meta { color: var(--muted); font-size: 13px; margin: 0; }
+  .set-go { flex: none; color: var(--accent); font-size: 20px; }
+  .home-foot { text-align: center; color: var(--muted); font-size: 12.5px; margin-top: 22px; }
+
+  /* ---------- quiz ---------- */
+  .quiz-top {
+    display: flex; align-items: center; justify-content: space-between;
+    gap: 12px; margin-bottom: 10px;
+  }
+  .quiz-topic { font-size: 14px; color: var(--muted); font-weight: 600; }
+  .quit-btn {
+    background: none; border: none; color: var(--muted);
+    font: inherit; font-size: 13px; cursor: pointer;
+    padding: 4px 8px; border-radius: 8px;
+  }
+  .quit-btn:hover { color: var(--bad); background: var(--bad-soft); }
+  .progress-label { font-size: 13px; color: var(--muted); margin: 0 0 6px; display: flex; justify-content: space-between; }
+  .progress-track {
+    width: 100%; height: 8px; background: #ECE7DC;
+    border-radius: 99px; overflow: hidden;
+  }
+  .progress-fill {
+    height: 100%; width: 0%;
+    background: linear-gradient(90deg, var(--accent), #6B7BD8);
+    border-radius: 99px;
+    transition: width .35s ease;
+  }
+  .q-card { margin-top: 16px; }
+  .q-num { color: var(--gold); font-family: Georgia, serif; font-weight: 700; font-size: 14px; }
+  .q-text {
+    font-family: Georgia, "Times New Roman", serif;
+    font-size: clamp(18px, 3.4vw, 21px);
+    line-height: 1.45;
+    margin: 6px 0 20px;
+  }
+  .choices { display: flex; flex-direction: column; gap: 10px; }
+  .choice {
+    display: flex; align-items: center; gap: 12px;
+    width: 100%; text-align: left;
+    background: #FCFBF7;
+    border: 1.5px solid var(--line);
+    border-radius: 12px;
+    padding: 13px 15px;
+    font: inherit; color: inherit; font-size: 15.5px; line-height: 1.35;
+    cursor: pointer;
+    transition: border-color .12s, background .12s;
+  }
+  .choice:hover:not(:disabled) { border-color: #C9C2AF; background: #FAF8F2; }
+  .choice:disabled { cursor: default; }
+  .choice .tag {
+    flex: none; width: 30px; height: 30px;
+    border-radius: 50%;
+    background: #EFECE3; color: var(--muted);
+    font-weight: 700; font-size: 14px;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .choice.correct {
+    background: var(--good-soft); border-color: var(--good); color: var(--good);
+  }
+  .choice.correct .tag { background: var(--good); color: #fff; }
+  .choice.wrong { background: var(--bad-soft); border-color: var(--bad); color: var(--bad); }
+  .choice.wrong .tag { background: var(--bad); color: #fff; }
+  .choice.dim { opacity: .55; }
+
+  .feedback { margin-top: 16px; display: none; }
+  .feedback.show { display: block; }
+  .feedback .fb-line {
+    display: flex; align-items: center; gap: 10px;
+    border-radius: 12px; padding: 12px 16px;
+    font-weight: 700; font-size: 15.5px;
+  }
+  .feedback.good .fb-line { background: var(--good-soft); color: var(--good); }
+  .feedback.bad .fb-line { background: var(--bad-soft); color: var(--bad); }
+  .next-btn {
+    margin-top: 14px; width: 100%;
+    background: var(--accent); color: #fff;
+    border: none; border-radius: 12px;
+    padding: 13px 16px;
+    font: inherit; font-weight: 700; font-size: 15.5px;
+    cursor: pointer;
+    transition: background .12s;
+  }
+  .next-btn:hover { background: #3D4FAE; }
+
+  /* ---------- result ---------- */
+  #result .card { text-align: center; }
+  .score-line {
+    font-family: Georgia, serif;
+    font-size: 15px; color: var(--muted); margin: 0;
+  }
+  .score-big {
+    font-family: Georgia, serif;
+    font-size: 62px; font-weight: 700; color: var(--accent);
+    margin: 6px 0 2px; line-height: 1.1;
+  }
+  .score-pct { font-size: 17px; color: var(--muted); margin: 0 0 10px; }
+  .msg {
+    font-family: Georgia, serif; font-size: 21px; font-weight: 700;
+    margin: 10px 0 4px;
+  }
+  .dots { display: flex; justify-content: center; gap: 7px; flex-wrap: wrap; margin: 18px 0 6px; }
+  .dot {
+    width: 15px; height: 15px; border-radius: 50%;
+    background: var(--good);
+  }
+  .dot.miss { background: var(--bad); }
+  .legend { font-size: 12.5px; color: var(--muted); margin: 2px 0 18px; }
+  .result-actions { display: flex; flex-direction: column; gap: 10px; }
+  .btn2 {
+    width: 100%;
+    border: none; border-radius: 12px;
+    padding: 13px 16px;
+    font: inherit; font-weight: 700; font-size: 15.5px;
+    cursor: pointer;
+  }
+  .btn2.primary { background: var(--accent); color: #fff; }
+  .btn2.primary:hover { background: #3D4FAE; }
+  .btn2.ghost { background: none; border: 1.5px solid var(--line); color: var(--ink); }
+  .btn2.ghost:hover { border-color: #C9C2AF; background: #FAF8F2; }
+
+  [hidden] { display: none !important; }
+  @media (max-width: 480px) {
+    .wrap { padding: 18px 12px 40px; }
+    .card { padding: 18px 16px; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header class="site">
+    <h1 class="site-title">Araling Panlipunan Quiz</h1>
+    <p class="site-sub">Ikatlong Markahan &middot; Kasaysayan ng Pilipinas</p>
+    <div class="site-rule"></div>
+  </header>
+
+  <!-- HOME -->
+  <main id="home">
+    <p class="intro" style="text-align:center; color:var(--muted); font-size:14.5px; margin:18px 2px 20px;">
+      Pumili ng paksa para simulan ang pagsusulit. Isang tanong sa isang pagkakataon &mdash; makikita mo agad kung tama ang iyong sagot.
+    </p>
+    <div class="set-list" id="setList"></div>
+    <p class="home-foot">Kabuuang 48 tanong sa limang bahagi</p>
+  </main>
+
+  <!-- QUIZ -->
+  <section id="quiz" hidden>
+    <div class="quiz-top">
+      <span class="quiz-topic" id="quizTopic"></span>
+      <button class="quit-btn" id="quitBtn">&#10006; Itigil</button>
+    </div>
+    <div class="progress-label"><span id="progText"></span><span id="progCount"></span></div>
+    <div class="progress-track"><div class="progress-fill" id="progFill"></div></div>
+
+    <div class="card q-card">
+      <div class="q-num" id="qNum"></div>
+      <h2 class="q-text" id="qText"></h2>
+      <div class="choices" id="choices"></div>
+      <div class="feedback" id="feedback">
+        <div class="fb-line"><span id="fbIcon"></span><span id="fbText"></span></div>
+        <button class="next-btn" id="nextBtn">Susunod na Tanong &rarr;</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- RESULT -->
+  <section id="result" hidden>
+    <div class="card">
+      <p class="score-line">Puntos</p>
+      <div class="score-big" id="scoreBig"></div>
+      <p class="score-pct" id="scorePct"></p>
+      <div class="msg" id="resultMsg"></div>
+      <div class="dots" id="dots"></div>
+      <p class="legend">&#9679; tama &nbsp;&middot;&nbsp; <span style="color:var(--bad)">&#9679;</span> mali</p>
+      <div class="result-actions">
+        <button class="btn2 primary" id="retryBtn">&#8635; Ulitin ang Quiz</button>
+        <button class="btn2 ghost" id="homeBtn">Pumili ng Ibang Paksa</button>
+      </div>
+    </div>
+  </section>
+
+</div>
+
+<script>
+"use strict";
+
+/* ---------- data: correct answers verified against the answer key ---------- */
+const SETS = [
+  {
+    title: "Neokolonyalismo sa Pilipinas",
+    hint: "Bagong pananakop, Bell Trade Act, Parity Rights, at mga base militar",
+    questions: [
+      { n:"1", q:"Ano ang ibig sabihin ng neokolonyalismo?",
+        c:["Pagkakaisa","Kapayapaan","Bagong pananakop","Kalayaan"], a:2 },
+      { n:"2", q:"Aling bansa ang nagkaroon ng malaking impluwensiya sa Pilipinas?",
+        c:["Japan","China","Spain","Amerika"], a:3 },
+      { n:"3", q:"Sa anong larangan naimpluwensiyahan ang Pilipinas?",
+        c:["Klima","Ekonomiya","Panahon","Heograpiya"], a:1 },
+      { n:"4", q:"Anong wika ang lumaganap dahil sa mga Amerikano?",
+        c:["Espanyol","Hapones","Pranses","Ingles"], a:3 },
+      { n:"5", q:"Ano ang layunin ng Bell Trade Act?",
+        c:["Edukasyon","Kalakalan","Relihiyon","Palakasan"], a:1 },
+      { n:"6", q:"Ano ang Parity Rights?",
+        c:["Karapatang bumoto","Libreng edukasyon","Pantay na Karapatan","Kalayaan sa relihiyon"], a:2 },
+      { n:"7", q:"Saan ginagamit ang mga base militar?",
+        c:["Turismo","Pangingisda","Pagsasaka","Depensa"], a:3 },
+      { n:"8", q:"Ano ang maaaring epekto ng neokolonyalismo?",
+        c:["Pagdepende","Pagkakaisa","Ganap na Kalayaan","Pag-unlad lamang"], a:0 },
+      { n:"9", q:"Paano naimpluwensiyahan ng Amerika ang edukasyon?",
+        c:["Pagsasara ng klase","Pagtanggal ng paaralan","Pagtuturo ng Ingles","Pagtuturo ng Hapones"], a:2 },
+      { n:"10", q:"Paano maiiwasan ang labis na pagdepende sa dayuhan?",
+        c:["Pag-angkat lamang","Pagtangkilik sa lokal","Paglimot sa kultura","Pagsunod palagi"], a:1 }
+    ]
+  },
+  {
+    title: "Mga Pangulo ng Ikatlong Republika",
+    hint: "Roxas, Quirino, Magsaysay, Garcia at ang Filipino First Policy",
+    questions: [
+      { n:"1", q:"Sino ang unang pangulo ng ikatlong Republika ng Pilipinas?",
+        c:["Ramon Magsaysay","Manuel Roxas","Elpidio Quirino","Carlos Garcia"], a:1 },
+      { n:"2", q:"Kailan ipinahayag ang kalayaan ng Pilipinas mula sa Amerika?",
+        c:["1941","1945","1946","1950"], a:2 },
+      { n:"3", q:"Sino ang pangulong namuno matapos mamatay ni Manuel Roxas?",
+        c:["Elpidio Quirino","Ramon Magsaysay","Manuel Quezon","Carlos Garcia"], a:0 },
+      { n:"4", q:"Ano ang pangunahing suliranin ng bansa matapos ang digmaan?",
+        c:["Kakulangan sa pagkain","Sobrang populasyon","Kakulangan sa turista","Maraming sasakyan"], a:0 },
+      { n:"5", q:"Sino ang pangulong kilala bilang kampeon ng masa?",
+        c:["Manuel Roxas","Elpidio Quirino","Ramon Magsaysay","Carlos Garcia"], a:2 },
+      { n:"6", q:"Anong pangkat ang nilabanan noon ni Magsaysay?",
+        c:["Hukbalahap","Katipunan","Makapili","Guardia Civil"], a:0 },
+      { n:"7", q:"Sino ang nagpatupad ng Filipino First Policy?",
+        c:["Manuel Roxas","Carlos Garcia","Elpidio Quirino","Ramon Magsaysay"], a:1 },
+      { n:"8", q:"Ano ang layunin ng Filipino First Policy?",
+        c:["Unahin ang dayuhan","Isara ang Negosyo","Unahin ang Pilipino","Iwasan ang kalakalan"], a:2 },
+      { n:"9", q:"Sino ang pangulong namuno mula 1948 hanggang 1953?",
+        c:["Manuel Roxas","Ramon Magsaysay","Carlos Garcia","Elpidio Quirino"], a:3 },
+      { n:"10", q:"Ano ang mahalagang layunin ng mga pangulo ng ikatlong Republika ng Pilipinas?",
+        c:["Pagbangon ng bansa","Pananakop sa iba","Pagsasara ng paaralan","Paglimot sa kultura"], a:0 }
+    ]
+  },
+  {
+    title: "Pamahalaang Kolonyal ng Espanya",
+    hint: "Gobernador-Heneral, alcaldia, reduccion at simbahan-estado",
+    questions: [
+      { n:"1", q:"Ano ang sentralisadong pamahalaan na itinatag ng mga Espanyol sa Pilipinas?",
+        c:["Pamahalaang Datu","Pamahalaang Kolonyal","Pamahalaang Federal","Pamahalaang Militar"], a:1 },
+      { n:"2", q:"Sino ang kinatawan ng Hari ng Espanya at pinakamataas na pinuno sa bansa?",
+        c:["Gobernador-Heneral","Alcalde Mayor","Cabeza de Barangay","Gobernadorcillo"], a:0 },
+      { n:"3", q:"Ano ang tawag sa pamahalaang lokal sa mga lalawigang mapayapa na?",
+        c:["Pueblo","Alcaldia","Encomienda","Barangay"], a:1 },
+      { n:"4", q:"Ano ang tawag sa lalawigang nasa ilalim ng pamahalaang militar dahil hindi pa lubos na nasasakop?",
+        c:["Corregimiento","Provincia","Alcaldia","Ayuntamiento"], a:0 },
+      { n:"5", q:"Sino ang namumuno sa isang bayan o pueblo?",
+        c:["Alcalde Mayor","Gobernadorcillo","Cabeza de Barangay","Obispo"], a:1 },
+      { n:"6", q:"Sino ang dating pinuno ng barangay na ginawang tagasingil ng buwis?",
+        c:["Gobernador-Heneral","Alcalde Mayor","Cabeza de Barangay","Cura Paroko"], a:2 },
+      { n:"7", q:"Ano ang tawag sa sapilitang paglilipat ng mga katutubo sa iisang sentro o kabayanan?",
+        c:["Reduccion","Encomienda","Polo y Servicio","Tributo"], a:0 },
+      { n:"8", q:"Ano ang naging epekto ng sentralisadong pamahalaan sa mga katutubo?",
+        c:["Lumawak ang kanilang Kalayaan","Nawala ang sarili nilang pamamahala","Umunlad ang kabuhayan nang walang buwis","Naging pantay ang pagtingin sa kanila"], a:1 },
+      { n:"9", q:"Anong institusyon ang nagkaroon ng malaking kapangyarihan sa pamahalaan dahil sa pagsasanib ng simbahan at estado?",
+        c:["Sandatahan","Simbahang Katolika","Konseho ng Kalakal","Guardia Civil"], a:1 },
+      { n:"10", q:"Bakit ipinatupad ng Espanya ang mga patakarang pampolitika at pangkabuhayan sa bansa?",
+        c:["Upang mapaunlad ang kultura ng katutubo","Upang makontrol ang yaman","Upang bigyan ng posisyon ang mga Pilipino","Upang itaguyod ang malayang kalakalan"], a:1 }
+    ]
+  },
+  {
+    title: "Mga Programa ng Ikatlong Republika",
+    hint: "RFC, PHHC, PCAC at ang mga naunang pangulo",
+    questions: [
+      { n:"1", q:"Sino ang unang pangulo ng Ikatlong Republika ng Pilipinas?",
+        c:["Elpidio Quirino","Manuel Roxas","Ramon Magsaysay","Carlos P. Garcia"], a:1 },
+      { n:"2", q:"Kailan nakamit ng Pilipinas ang kalayaan mula sa Estados Unidos?",
+        c:["Hunyo 12, 1898","Hulyo 4, 1946","Disyembre 30, 1953","Marso 17, 1957"], a:1 },
+      { n:"3", q:"Ano ang pangunahing layunin ng Rehabilitation Finance Corporation (RFC)?",
+        c:["Magbigay ng libreng edukasyon","Magtayo ng mga base militar","Magbigay ng pautang para sa muling pagtatayo ng mga nasirang gusali at negosyo","Magbigay ng trabaho sa mga sundalo"], a:2 },
+      { n:"4", q:"Sino ang pumalit kay Manuel Roxas matapos itong pumanaw?",
+        c:["Ramon Magsaysay","Carlos P. Garcia","Manuel Roxas","Elpidio Quirino"], a:3 },
+      { n:"5", q:"Anong programa ni Elpidio Quirino ang nagbigay ng pabahay sa mga pamilyang may mababang kita?",
+        c:["PHHC","PACSA","ACCFA","LMAB"], a:0 },
+      { n:"6", q:"Sino ang pinunong Hukbalahap na binanggit sa panahon ng administrasyong Quirino?",
+        c:["Emilio Aguinaldo","Luis Taruc","Apolinario Mabini","Andres Bonifacio"], a:1 },
+      { n:"7", q:"Bakit tinawag na \u201CKampeon ng Masa\u201D si Ramon Magsaysay?",
+        c:["Dahil siya ang unang pangulo ng Pilipinas","Dahil marami siyang itinayong paaralan","Dahil sa kanyang malasakit at pagtulong sa karaniwang mamamayan","Dahil siya ang nagbigay ng kalayaan sa Pilipinas"], a:2 },
+      { n:"8", q:"Ano ang pangunahing tungkulin ng Presidential Complaints and Action Committee (PCAC)?",
+        c:["Tumugon sa mga reklamo at hinaing ng mga mamamayan","Magbigay ng pautang sa mga negosyante","Magpatayo ng mga base militar","Mangasiwa sa kalakalan sa ibang bansa"], a:0 },
+      { n:"9", q:"Saan bumagsak ang eroplanong sinasakyan ni Ramon Magsaysay noong Marso 17, 1957?",
+        c:["Bundok Apo, Davao","Bundok Makiling, Laguna","Bundok Banahaw, Quezon","Bundok Manunggal, Cebu"], a:3 },
+      { n:"10", q:"Alin ang tamang paghahambing sa pangunahing pokus ng tatlong pangulo?",
+        c:["Roxas \u2013 Reporma sa lupa; Quirino \u2013 Kalakalan; Magsaysay \u2013 Rehabilitasyon","Roxas \u2013 Rehabilitasyon; Quirino \u2013 Ekonomiya at programang panlipunan; Magsaysay \u2013 Kapayapaan at reporma sa lupa","Roxas \u2013 Edukasyon; Quirino \u2013 Militar; Magsaysay \u2013 Kalakalan","Roxas \u2013 Kapayapaan; Quirino \u2013 Rehabilitasyon; Magsaysay \u2013 Kalakalan"], a:1 }
+    ]
+  },
+  {
+    title: "Batas Militar at People Power",
+    hint: "Proclamation 1081, EDSA, at ang pagbabago noong 1986",
+    questions: [
+      { n:"1\u20132", q:"Anong taon ipinatupad ang Batas Militar?",
+        c:["1965","1972","1981","1986"], a:1 },
+      { n:"3", q:"Ano ang tawag sa proklamasyong nagpatupad ng Batas Militar?",
+        c:["Proclamation No. 1001","Proclamation No. 1081","Proclamation No. 1101","Proclamation No. 1018"], a:1 },
+      { n:"4", q:"Ano ang pangunahing dahilan na ginamit sa pagpapatupad ng Batas Militar?",
+        c:["Pagdiriwang ng kalayaan","Pagpapanatili ng kaayusan","Pagpapalawak ng turismo","Pagpaparami ng paaralan"], a:1 },
+      { n:"5\u20136", q:"Ano ang nangyari sa maraming pahayagan at estasyon ng radyo?",
+        c:["Pinalawak","Isinara","Dinagdagan","Pinaunlad"], a:1 },
+      { n:"7", q:"Ano ang tawag sa pag-aalsa ng mga Pilipino noong Pebrero 1986?",
+        c:["Himagsikang Pilipino","People Power Revolution","Rebolusyong Agraryo","Kilusang Propaganda"], a:1 },
+      { n:"8", q:"Saan naganap ang People Power Revolution?",
+        c:["EDSA","Luneta","Malaca\u00F1ang","Intramuros"], a:0 },
+      { n:"9", q:"Sino ang naging pangulo matapos mapatalsik si Ferdinand Marcos Sr.?",
+        c:["Gloria Macapagal-Arroyo","Fidel V. Ramos","Corazon Aquino","Joseph Estrada"], a:2 },
+      { n:"10", q:"Ano ang ipinakita ng mga Pilipino sa People Power Revolution?",
+        c:["Pagkakaisa at tapang","Takot at pagsuko","Pagkakawatak-watak","Kawalan ng pakialam"], a:0 }
+    ]
+  }
+];
+
+/* ---------- state ---------- */
+const homeEl = document.getElementById("home");
+const quizEl = document.getElementById("quiz");
+const resultEl = document.getElementById("result");
+const setListEl = document.getElementById("setList");
+const quizTopicEl = document.getElementById("quizTopic");
+const quitBtn = document.getElementById("quitBtn");
+const progText = document.getElementById("progText");
+const progCount = document.getElementById("progCount");
+const progFill = document.getElementById("progFill");
+const qNumEl = document.getElementById("qNum");
+const qTextEl = document.getElementById("qText");
+const choicesEl = document.getElementById("choices");
+const feedbackEl = document.getElementById("feedback");
+const fbIcon = document.getElementById("fbIcon");
+const fbText = document.getElementById("fbText");
+const nextBtn = document.getElementById("nextBtn");
+const retryBtn = document.getElementById("retryBtn");
+const homeBtn = document.getElementById("homeBtn");
+
+let cur = { setIdx: 0, order: [], answers: [], i: 0, locked: false };
+
+/* ---------- helpers ---------- */
+const shuffle = arr => {
+  const a = arr.slice();
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+};
+const show = (el, on) => { el.hidden = !on; };
+
+function buildHome() {
+  setListEl.innerHTML = "";
+  SETS.forEach((s, i) => {
+    const b = document.createElement("button");
+    b.className = "set-btn";
+    b.innerHTML =
+      '<span class="set-num">' + (i + 1) + "</span>" +
+      '<span class="set-body">' +
+        '<p class="set-name">' + s.title + "</p>" +
+        '<p class="set-meta">' + s.questions.length + " na tanong &middot; " + s.hint + "</p>" +
+      "</span>" +
+      '<span class="set-go">&rarr;</span>';
+    b.addEventListener("click", () => startQuiz(i));
+    setListEl.appendChild(b);
+  });
+}
+
+/* ---------- quiz flow ---------- */
+function startQuiz(setIdx) {
+  const set = SETS[setIdx];
+  cur = {
+    setIdx,
+    // keep AP.txt question order; shuffle only the choices per question
+    order: set.questions.map((_, k) => k),
+    answers: [],
+    i: 0,
+    locked: false
+  };
+  quizTopicEl.textContent = "Bahagi " + (setIdx + 1) + ": " + set.title;
+  show(homeEl, false);
+  show(resultEl, false);
+  show(quizEl, true);
+  renderQuestion();
+}
+
+function renderQuestion() {
+  const set = SETS[cur.setIdx];
+  const q = set.questions[cur.order[cur.i]];
+  cur.locked = false;
+
+  progText.textContent = "Tanong " + (cur.i + 1) + " ng " + set.questions.length;
+  progCount.textContent = "Puntos: " + cur.answers.filter(Boolean).length;
+  progFill.style.width = (cur.i / set.questions.length * 100) + "%";
+
+  qNumEl.textContent = "Tanong " + q.n;
+  qTextEl.textContent = q.q;
+
+  const shuffled = shuffle(q.c.map((text, origIdx) => ({ text, origIdx })));
+  const correctTag = shuffled.findIndex(o => o.origIdx === q.a);
+
+  choicesEl.innerHTML = "";
+  const tags = ["A", "B", "C", "D"];
+  shuffled.forEach((o, dispIdx) => {
+    const btn = document.createElement("button");
+    btn.className = "choice";
+    btn.innerHTML =
+      '<span class="tag">' + tags[dispIdx] + "</span>" +
+      "<span>" + o.text.replace(/&/g, "&amp;").replace(/</g, "&lt;") + "</span>";
+    btn.addEventListener("click", () => pick(btn, dispIdx, correctTag, q));
+    choicesEl.appendChild(btn);
+  });
+
+  feedbackEl.className = "feedback";
+  feedbackEl.querySelector(".fb-line").style.display = "none";
+  nextBtn.style.display = "none";
+}
+
+function pick(btn, dispIdx, correctTag, q) {
+  if (cur.locked) return;
+  cur.locked = true;
+
+  const all = [...choicesEl.children];
+  all.forEach((b, i) => {
+    b.disabled = true;
+    if (i === correctTag) b.classList.add("correct");
+    else if (b === btn) b.classList.add("wrong");
+    else b.classList.add("dim");
+  });
+
+  const good = dispIdx === correctTag;
+  cur.answers.push(good ? q : null);
+
+  feedbackEl.className = "feedback show " + (good ? "good" : "bad");
+  feedbackEl.querySelector(".fb-line").style.display = "flex";
+  fbIcon.textContent = good ? "\u2714" : "\u2716";
+  fbText.textContent = good ? "Tama! Ang sagot mo ay tamang-tama."
+                            : "Mali. Ang tamang sagot ay naka-highlight.";
+  nextBtn.style.display = "block";
+  nextBtn.textContent = cur.i === cur.answers.length - 1 &&
+    cur.answers.length === SETS[cur.setIdx].questions.length
+    ? "Tingnan ang Resulta \u2192"
+    : "Susunod na Tanong \u2192";
+
+  progCount.textContent = "Puntos: " + cur.answers.filter(Boolean).length;
+}
+
+nextBtn.addEventListener("click", () => {
+  const set = SETS[cur.setIdx];
+  if (cur.i + 1 >= set.questions.length) return showResult();
+  cur.i++;
+  renderQuestion();
+});
+
+function showResult() {
+  const set = SETS[cur.setIdx];
+  const total = set.questions.length;
+  const score = cur.answers.filter(Boolean).length;
+  const pct = Math.round(score / total * 100);
+
+  progFill.style.width = "100%";
+
+  document.getElementById("scoreBig").textContent = score + " / " + total;
+  document.getElementById("scorePct").textContent = pct + "% ang iyong puntos";
+  document.getElementById("resultMsg").textContent =
+    score === total ? "Perpekto! Walang mintis! \uD83C\uDF89" :
+    pct >= 80 ? "Galing! Dakilang gawa!" :
+    pct >= 60 ? "Magaling! Konti na lang." :
+    pct >= 40 ? "May puwang pa para sa pagbutihin." :
+                "Huwag sumuko \u2014 subukan muli!";
+
+  const dots = document.getElementById("dots");
+  dots.innerHTML = "";
+  cur.answers.forEach(a => {
+    const d = document.createElement("span");
+    d.className = "dot" + (a ? "" : " miss");
+    dots.appendChild(d);
+  });
+
+  show(quizEl, false);
+  show(resultEl, true);
+}
+
+quitBtn.addEventListener("click", () => {
+  show(quizEl, false);
+  show(resultEl, false);
+  show(homeEl, true);
+});
+retryBtn.addEventListener("click", () => startQuiz(cur.setIdx));
+homeBtn.addEventListener("click", () => {
+  show(quizEl, false);
+  show(resultEl, false);
+  show(homeEl, true);
+});
+
+buildHome();
+</script>
+</body>
+</html>
