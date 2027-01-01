@@ -93,6 +93,27 @@
   .set-go { flex: none; color: var(--accent); font-size: 20px; }
   .home-foot { text-align: center; color: var(--muted); font-size: 12.5px; margin-top: 22px; }
 
+  /* ---------- choice-count setting ---------- */
+  .opt-row {
+    display: flex; align-items: center; justify-content: space-between;
+    gap: 14px;
+    background: var(--card); border: 1px solid var(--line);
+    border-radius: 14px; padding: 13px 16px; margin-bottom: 14px;
+  }
+  .opt-label { font-weight: 600; font-size: 14.5px; margin: 0 0 2px; }
+  .opt-sub { color: var(--muted); font-size: 12.5px; margin: 0; }
+  .opt-pills { display: flex; gap: 6px; flex: none; }
+  .pill {
+    min-width: 42px; height: 34px; padding: 0 12px;
+    border-radius: 99px; border: 1.5px solid var(--line);
+    background: #FCFBF7; color: var(--muted);
+    font: inherit; font-weight: 700; font-size: 14px;
+    cursor: pointer;
+    transition: border-color .12s, background .12s, color .12s;
+  }
+  .pill:hover { border-color: #C9C2AF; }
+  .pill.on { background: var(--accent); border-color: var(--accent); color: #fff; }
+
   /* ---------- quiz ---------- */
   .quiz-top {
     display: flex; align-items: center; justify-content: space-between;
@@ -134,7 +155,7 @@
     padding: 13px 15px;
     font: inherit; color: inherit; font-size: 15.5px; line-height: 1.35;
     cursor: pointer;
-    transition: border-color .12s, background .12s;
+    transition: border-color .12s, background .12s, opacity .35s ease;
   }
   .choice:hover:not(:disabled) { border-color: #C9C2AF; background: #FAF8F2; }
   .choice:disabled { cursor: default; }
@@ -151,7 +172,7 @@
   .choice.correct .tag { background: var(--good); color: #fff; }
   .choice.wrong { background: var(--bad-soft); border-color: var(--bad); color: var(--bad); }
   .choice.wrong .tag { background: var(--bad); color: #fff; }
-  .choice.dim { opacity: .55; }
+  .choice.gone { opacity: 0; }
 
   .feedback { margin-top: 16px; display: none; }
   .feedback.show { display: block; }
@@ -230,6 +251,17 @@
     <p class="intro" style="text-align:center; color:var(--muted); font-size:14.5px; margin:18px 2px 20px;">
       Pumili ng paksa para simulan ang pagsusulit. Isang tanong sa isang pagkakataon &mdash; makikita mo agad kung tama ang iyong sagot.
     </p>
+    <div class="opt-row">
+      <div class="opt-text">
+        <p class="opt-label">Bilang ng pagpipilian</p>
+        <p class="opt-sub">Ilang pagpipilian lalabas sa bawat tanong</p>
+      </div>
+      <div class="opt-pills" id="optPills">
+        <button type="button" class="pill" data-n="2">2</button>
+        <button type="button" class="pill" data-n="3">3</button>
+        <button type="button" class="pill on" data-n="4">4</button>
+      </div>
+    </div>
     <div class="set-list" id="setList"></div>
     <p class="home-foot">Kabuuang 48 tanong sa limang bahagi</p>
   </main>
@@ -438,6 +470,31 @@ const shuffle = arr => {
 };
 const show = (el, on) => { el.hidden = !on; };
 
+/* ---------- choice-count setting (default 4 = original quiz) ---------- */
+const LS_COUNT = "ap-quiz-choices";
+const loadCount = () => {
+  try {
+    const n = parseInt(localStorage.getItem(LS_COUNT), 10);
+    return (n >= 2 && n <= 4) ? n : 4;
+  } catch (e) { return 4; }
+};
+const saveCount = n => {
+  try { localStorage.setItem(LS_COUNT, String(n)); } catch (e) {}
+};
+let choiceCount = loadCount();
+
+function buildOptRow() {
+  const pills = [...document.querySelectorAll("#optPills .pill")];
+  pills.forEach(p => {
+    p.classList.toggle("on", parseInt(p.dataset.n, 10) === choiceCount);
+    p.addEventListener("click", () => {
+      choiceCount = parseInt(p.dataset.n, 10);
+      saveCount(choiceCount);
+      pills.forEach(x => x.classList.toggle("on", x === p));
+    });
+  });
+}
+
 function buildHome() {
   setListEl.innerHTML = "";
   SETS.forEach((s, i) => {
@@ -485,12 +542,18 @@ function renderQuestion() {
   qNumEl.textContent = "Tanong " + q.n;
   qTextEl.textContent = q.q;
 
-  const shuffled = shuffle(q.c.map((text, origIdx) => ({ text, origIdx })));
-  const correctTag = shuffled.findIndex(o => o.origIdx === q.a);
+  // which options appear: the correct answer plus (N-1) random distractors,
+  // re-picked on every attempt, never more than the question actually has
+  const pool = q.c.map((text, origIdx) => ({ text, origIdx }));
+  const shown = shuffle([pool[q.a]].concat(
+    shuffle(pool.filter(o => o.origIdx !== q.a))
+      .slice(0, Math.min(choiceCount, pool.length) - 1)
+  ));
+  const correctTag = shown.findIndex(o => o.origIdx === q.a);
 
   choicesEl.innerHTML = "";
   const tags = ["A", "B", "C", "D"];
-  shuffled.forEach((o, dispIdx) => {
+  shown.forEach((o, dispIdx) => {
     const btn = document.createElement("button");
     btn.className = "choice";
     btn.innerHTML =
@@ -513,8 +576,10 @@ function pick(btn, dispIdx, correctTag, q) {
   all.forEach((b, i) => {
     b.disabled = true;
     if (i === correctTag) b.classList.add("correct");
-    else if (b === btn) b.classList.add("wrong");
-    else b.classList.add("dim");
+    else {
+      if (b === btn) b.classList.add("wrong");
+      b.classList.add("gone");
+    }
   });
 
   const good = dispIdx === correctTag;
@@ -524,7 +589,7 @@ function pick(btn, dispIdx, correctTag, q) {
   feedbackEl.querySelector(".fb-line").style.display = "flex";
   fbIcon.textContent = good ? "\u2714" : "\u2716";
   fbText.textContent = good ? "Tama! Ang sagot mo ay tamang-tama."
-                            : "Mali. Ang tamang sagot ay naka-highlight.";
+                            : "Mali \u2014 ito ang tamang sagot.";
   nextBtn.style.display = "block";
   nextBtn.textContent = cur.i === cur.answers.length - 1 &&
     cur.answers.length === SETS[cur.setIdx].questions.length
@@ -532,6 +597,11 @@ function pick(btn, dispIdx, correctTag, q) {
     : "Susunod na Tanong \u2192";
 
   progCount.textContent = "Puntos: " + cur.answers.filter(Boolean).length;
+
+  // clean answer card: after the fade, the wrong choices collapse away
+  setTimeout(() => {
+    all.forEach((b, i) => { if (i !== correctTag) b.style.display = "none"; });
+  }, 420);
 }
 
 nextBtn.addEventListener("click", () => {
@@ -583,6 +653,7 @@ homeBtn.addEventListener("click", () => {
 });
 
 buildHome();
+buildOptRow();
 </script>
 </body>
 </html>
