@@ -155,7 +155,7 @@
     padding: 13px 15px;
     font: inherit; color: inherit; font-size: 15.5px; line-height: 1.35;
     cursor: pointer;
-    transition: border-color .12s, background .12s, opacity .35s ease;
+    transition: border-color .12s, background .12s;
   }
   .choice:hover:not(:disabled) { border-color: #C9C2AF; background: #FAF8F2; }
   .choice:disabled { cursor: default; }
@@ -172,7 +172,7 @@
   .choice.correct .tag { background: var(--good); color: #fff; }
   .choice.wrong { background: var(--bad-soft); border-color: var(--bad); color: var(--bad); }
   .choice.wrong .tag { background: var(--bad); color: #fff; }
-  .choice.gone { opacity: 0; }
+  .choice.dim { opacity: .55; }
 
   .feedback { margin-top: 16px; display: none; }
   .feedback.show { display: block; }
@@ -576,10 +576,8 @@ function pick(btn, dispIdx, correctTag, q) {
   all.forEach((b, i) => {
     b.disabled = true;
     if (i === correctTag) b.classList.add("correct");
-    else {
-      if (b === btn) b.classList.add("wrong");
-      b.classList.add("gone");
-    }
+    else if (b === btn) b.classList.add("wrong");
+    else b.classList.add("dim");
   });
 
   const good = dispIdx === correctTag;
@@ -589,7 +587,7 @@ function pick(btn, dispIdx, correctTag, q) {
   feedbackEl.querySelector(".fb-line").style.display = "flex";
   fbIcon.textContent = good ? "\u2714" : "\u2716";
   fbText.textContent = good ? "Tama! Ang sagot mo ay tamang-tama."
-                            : "Mali \u2014 ito ang tamang sagot.";
+                            : "Mali. Ang tamang sagot ay naka-highlight.";
   nextBtn.style.display = "block";
   nextBtn.textContent = cur.i === cur.answers.length - 1 &&
     cur.answers.length === SETS[cur.setIdx].questions.length
@@ -597,11 +595,6 @@ function pick(btn, dispIdx, correctTag, q) {
     : "Susunod na Tanong \u2192";
 
   progCount.textContent = "Puntos: " + cur.answers.filter(Boolean).length;
-
-  // clean answer card: after the fade, the wrong choices collapse away
-  setTimeout(() => {
-    all.forEach((b, i) => { if (i !== correctTag) b.style.display = "none"; });
-  }, 420);
 }
 
 nextBtn.addEventListener("click", () => {
